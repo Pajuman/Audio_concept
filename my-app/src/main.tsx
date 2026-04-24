@@ -23,6 +23,5 @@ createRoot(document.getElementById('root')!).render(
     zIndex: 50,
   }}
 />
-<img src="../public/images/deda.png" alt="" />
-  </StrictMode>,
+<img src="/images/deda.png" alt="" />  </StrictMode>,
 )
