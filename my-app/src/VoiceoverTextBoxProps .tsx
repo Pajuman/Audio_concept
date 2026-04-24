@@ -11,10 +11,9 @@ type TextArea = {
 
 type VoiceoverTextBoxProps = {
   text: string;
-  duration: number; // ms; 0 = text ihned
+  duration: number;
   audioSrc: string;
   area: TextArea;
-  autoPlay?: boolean;
   className?: string;
 };
 
@@ -23,25 +22,41 @@ export function VoiceoverTextBox({
   duration,
   audioSrc,
   area,
-  autoPlay = true,
   className = "",
 }: VoiceoverTextBoxProps) {
   const [visibleText, setVisibleText] = useState("");
+  const [started, setStarted] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
+  // čekání na první klik
   useEffect(() => {
+    const handleClick = () => {
+      setStarted(true);
+    };
+
+    window.addEventListener("click", handleClick, { once: true });
+
+    return () => {
+      window.removeEventListener("click", handleClick);
+    };
+  }, []);
+
+  // spuštění po kliknutí
+  useEffect(() => {
+    if (!started) return;
+
     setVisibleText("");
 
     const audio = audioRef.current;
     if (!audio) return;
 
     audio.currentTime = 0;
+    audio.muted = false;
+    audio.volume = 1;
 
-    if (autoPlay) {
-      audio.play().catch(() => {
-        // Autoplay může být prohlížečem zablokovaný.
-      });
-    }
+    audio.play().catch(() => {
+      console.warn("Audio play blocked");
+    });
 
     if (duration === 0 || text.length === 0) {
       setVisibleText(text);
@@ -52,7 +67,7 @@ export function VoiceoverTextBox({
     let index = 0;
 
     const intervalId = window.setInterval(() => {
-      index += 1;
+      index++;
       setVisibleText(text.slice(0, index));
 
       if (index >= text.length) {
@@ -62,10 +77,8 @@ export function VoiceoverTextBox({
 
     return () => {
       window.clearInterval(intervalId);
-      audio.pause();
-      audio.currentTime = 0;
     };
-  }, [text, duration, audioSrc, autoPlay]);
+  }, [started, text, duration, audioSrc]);
 
   return (
     <div
@@ -82,7 +95,7 @@ export function VoiceoverTextBox({
 
       <div className="voiceover-text-box__content">
         {visibleText}
-        {visibleText.length < text.length && (
+        {visibleText.length < text.length && started && (
           <span className="voiceover-text-box__cursor">|</span>
         )}
       </div>
